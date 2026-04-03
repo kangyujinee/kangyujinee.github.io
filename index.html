@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>열고리(프로토타입)</title>
+  <style>
+    /* ------------------------------
+       기본 색상과 공통 값
+       ------------------------------ */
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #18212b;
+      --muted: #697688;
+      --line: #dde3ea;
+      --shadow: 0 8px 24px rgba(21, 32, 43, 0.08);
+
+      --safe-bg: #e7f5ec;
+      --safe-text: #1f6d3e;
+
+      --caution-bg: #fff4dd;
+      --caution-text: #a86b00;
+
+      --warning-bg: #ffe8df;
+      --warning-text: #b84d1f;
+
+      --danger-bg: #fde7e7;
+      --danger-text: #b33636;
+
+      --navy: #1f3552;
+      --accent: #27588c;
+      --soft: #f7f9fc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 430px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+      position: relative;
+      padding-bottom: 92px;
+    }
+
+    .topbar {
+      display: none;
+    }
+
+    .topbar-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+
+    .topbar-subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    main {
+      padding: 16px;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      border-radius: 22px;
+      background: linear-gradient(135deg, #203a5a 0%, #294d75 100%);
+      color: #fff;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hero h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.84);
+      line-height: 1.5;
+    }
+
+    .pill,
+    .status-badge,
+    .mini-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .pill {
+      min-height: 32px;
+      padding: 0 12px;
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+
+    .status-safe { background: var(--safe-bg); color: var(--safe-text); }
+    .status-caution { background: var(--caution-bg); color: var(--caution-text); }
+    .status-warning { background: var(--warning-bg); color: var(--warning-text); }
+    .status-danger { background: var(--danger-bg); color: var(--danger-text); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .summary-card {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 12px;
+    }
+
+    .summary-card .label {
+      display: block;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.74);
+      margin-bottom: 8px;
+    }
+
+    .summary-card .value {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0 12px;
+    }
+
+    .section-title h3 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .zone-card {
+      display: grid;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .zone-card:active {
+      transform: scale(0.99);
+    }
+
+    .zone-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .zone-head h4 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .zone-meta {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .zone-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--soft);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .metric-box .metric-label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-box .metric-value {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-box .metric-unit {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .zone-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .subtext {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .text-button,
+    .primary-button,
+    .secondary-button,
+    .ghost-button,
+    .action-button,
+    .nav-button,
+    select {
+      font: inherit;
+    }
+
+    .text-button {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .ghost-button,
+    .action-button {
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .primary-button:active,
+    .secondary-button:active,
+    .ghost-button:active,
+    .action-button:active,
+    .nav-button:active {
+      transform: scale(0.98);
+    }
+
+    .primary-button {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .secondary-button {
+      background: #eef3f8;
+      color: var(--navy);
+      border: 1px solid #dbe4ee;
+    }
+
+    .ghost-button {
+      background: transparent;
+      color: var(--navy);
+      border: 1px solid var(--line);
+    }
+
+    .danger-button {
+      background: #fbe9e9;
+      color: var(--danger-text);
+      border: 1px solid #f1caca;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .info-item {
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--soft);
+    }
+
+    .info-item .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .info-item .value {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .input-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .field select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 14px;
+      min-height: 44px;
+      padding: 0 12px;
+      color: var(--text);
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .back-button {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--navy);
+    }
+
+    .detail-title-wrap h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .detail-title-wrap p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .risk-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .status-badge {
+      min-height: 36px;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+
+    .mini-badge {
+      min-height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .hint {
+      background: #f8fafc;
+      border: 1px dashed #d7dee8;
+      border-radius: 16px;
+      padding: 12px;
+      font-size: 13px;
+      color: #425163;
+      line-height: 1.55;
+    }
+
+    .action-list,
+    .history-list,
+    .log-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .action-item,
+    .history-item,
+    .log-item {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .action-item {
+      display: grid;
+      gap: 10px;
+    }
+
+    .action-top,
+    .history-top,
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .action-title,
+    .history-title,
+    .log-title {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .action-body,
+    .history-body,
+    .log-body {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #465569;
+    }
+
+    .action-button {
+      min-width: 84px;
+      background: var(--navy);
+      color: #fff;
+      justify-self: end;
+    }
+
+    .action-button.completed {
+      background: #eaf3ec;
+      color: #2a6d45;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      min-height: 34px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #4f5d70;
+    }
+
+    .filter-chip.active {
+      background: #edf4fb;
+      color: var(--navy);
+      border-color: #cfe0f0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      background: #fff;
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      padding: 10px 14px 16px;
+      z-index: 40;
+    }
+
+    .nav-button {
+      border: none;
+      background: transparent;
+      color: #657386;
+      border-radius: 16px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-button.active {
+      background: #edf3f9;
+      color: var(--navy);
+    }
+
+    .status-inline {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--line);
+      margin: 4px 0;
+    }
+
+    @media (min-width: 431px) {
+      body {
+        padding: 20px 0;
+      }
+
+      .app {
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(21, 32, 43, 0.10);
+        min-height: calc(100vh - 40px);
+      }
+
+      .bottom-nav {
+        bottom: 20px;
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1 class="topbar-title">열고리</h1>
+      <p class="topbar-subtitle" id="topbarSubtitle">소규모 건설현장 관리자용 실시간 대응 보드</p>
+    </header>
+
+    <main>
+      <!-- ------------------------------
+           1) 대시보드 화면
+           ------------------------------ -->
+      <section id="dashboardView" class="view active">
+        <div class="hero" id="heroCard"></div>
+
+        <div class="section-title">
+          <h3>구역별 현재 상태</h3>
+          <span id="updatedAtText"></span>
+        </div>
+        <div id="zoneList" class="stack"></div>
+      </section>
+
+      <!-- ------------------------------
+           2) 구역 상세 화면
+           ------------------------------ -->
+      <section id="detailView" class="view">
+        <div class="detail-header">
+          <button class="back-button" id="backToDashboard" aria-label="뒤로가기">‹</button>
+          <div class="detail-title-wrap">
+            <h2 id="detailTitle">구역 상세</h2>
+            <p id="detailSubtitle">작업 조건과 권고조치를 확인합니다</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 12px;">
+          <div class="risk-summary">
+            <div>
+              <div class="subtext" style="margin-bottom: 6px;">현재 열위험 수준</div>
+              <div id="detailRiskBadge" class="status-badge status-safe">낮음</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="subtext" style="margin-bottom: 6px;">현재 근무 인원</div>
+              <div style="font-size: 24px; font-weight: 800;" id="detailWorkers">0명</div>
+            </div>
+          </div>
+          <div class="hint" id="detailHint"></div>
+        </div>
+
+        <div class="card" style="margin-bottom: 12px;">
+          <div class="section-title" style="margin-top: 0;">
+            <h3>환경 정보</h3>
+            <span>더미 데이터</span>
+          </div>
+          <div class="info-grid" id="environmentGrid"></div>
+          <div class="button-row" style="margin-top: 12px;">
+            <button class="secondary-button" id="refreshEnvButton">측정값 새로고침</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 12px;">
+          <div class="section-title" style="margin-top: 0;">
+            <h3>작업 조건 입력</h3>
+            <span>입력 즉시 재계산</span>
+          </div>
+          <div class="input-grid">
+            <div class="field">
+              <label for="workplaceTypeSelect">구역 유형</label>
+              <select id="workplaceTypeSelect"></select>
+            </div>
+            <div class="field">
+              <label for="intensitySelect">작업 강도</label>
+              <select id="intensitySelect"></select>
+            </div>
+            <div class="field">
+              <label for="ppeSelect">보호구 착용</label>
+              <select id="ppeSelect"></select>
+            </div>
+            <div class="field">
+              <label for="durationSelect">연속 작업 시간</label>
+              <select id="durationSelect"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 12px;">
+          <div class="section-title" style="margin-top: 0;">
+            <h3>권고 조치</h3>
+            <span id="actionStatusText"></span>
+          </div>
+          <div class="hint" id="actionHint" style="margin-bottom: 12px;"></div>
+          <div id="actionList" class="action-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="margin-top: 0;">
+            <h3>조치 완료 기록</h3>
+            <span>최근 5건</span>
+          </div>
+          <div id="zoneLogList" class="log-list"></div>
+        </div>
+      </section>
+
+      <!-- ------------------------------
+           3) 이력 화면
+           ------------------------------ -->
+      <section id="historyView" class="view">
+        <div class="section-title" style="margin-top: 0;">
+          <h3>최근 이력</h3>
+          <span>알림 + 조치 완료</span>
+        </div>
+
+        <div class="filter-row">
+          <button class="filter-chip active" data-filter="all">전체</button>
+          <button class="filter-chip" data-filter="alert">경보</button>
+          <button class="filter-chip" data-filter="complete">완료</button>
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <!-- ------------------------------
+         하단 내비게이션
+         ------------------------------ -->
+    <nav class="bottom-nav">
+      <button class="nav-button active" data-view="dashboard">대시보드</button>
+      <button class="nav-button" data-view="history">이력</button>
+    </nav>
+  </div>
+
+  <script>
+    /* ----------------------------------------------------
+       이 파일은 HTML / CSS / JavaScript가 모두 들어 있는
+       단일 파일 프로토타입입니다.
+       백엔드 없이 더미 데이터만으로 동작합니다.
+       ---------------------------------------------------- */
+
+    // 선택 옵션 목록
+    const workplaceOptions = ["외부 하역구역", "골조 작업구역", "옥상 작업구역", "지하 설비구역", "실내 마감구역", "자재 보관구역"];
+    const intensityOptions = ["경작업", "중작업", "중량작업"];
+    const ppeOptions = ["없음", "보통", "두꺼운 보호구"];
+    const durationOptions = ["1시간 이하", "1~2시간", "2시간 이상"];
+
+    // 앱 전체 상태
+    const state = {
+      activeView: "dashboard",
+      selectedZoneId: "loading",
+      historyFilter: "all",
+      zones: [
+        {
+          id: "loading",
+          name: "자재 하역구역",
+          workplaceType: "외부 하역구역",
+          temperature: 31.9,
+          humidity: 58,
+          intensity: "중작업",
+          ppe: "보통",
+          duration: "1~2시간",
+          workers: 7,
+          note: "자재 반입과 하역 지시가 이어져 체감 열부하가 높음",
+          completedActionKeys: [],
+          logs: []
+        },
+        {
+          id: "frame",
+          name: "골조 작업구역",
+          workplaceType: "골조 작업구역",
+          temperature: 33.6,
+          humidity: 54,
+          intensity: "중량작업",
+          ppe: "보통",
+          duration: "1~2시간",
+          workers: 6,
+          note: "직사광선 노출이 길고 반복 작업이 많아 피로가 빠르게 쌓일 수 있음",
+          completedActionKeys: [],
+          logs: []
+        },
+        {
+          id: "roof",
+          name: "옥상 방수구역",
+          workplaceType: "옥상 작업구역",
+          temperature: 36.8,
+          humidity: 52,
+          intensity: "중작업",
+          ppe: "보통",
+          duration: "2시간 이상",
+          workers: 4,
+          note: "복사열과 직사광선 영향이 커 가장 먼저 대응이 필요한 구역",
+          completedActionKeys: [],
+          logs: []
+        },
+        {
+          id: "basement",
+          name: "지하 설비구역",
+          workplaceType: "지하 설비구역",
+          temperature: 31.8,
+          humidity: 70,
+          intensity: "중작업",
+          ppe: "두꺼운 보호구",
+          duration: "2시간 이상",
+          workers: 3,
+          note: "환기가 제한되고 습도가 높아 작업 피로가 누적되기 쉬움",
+          completedActionKeys: [],
+          logs: []
+        }
+      ],
+      history: [
+        {
+          id: createId(),
+          type: "alert",
+          zoneId: "roof",
+          zoneName: "옥상 방수구역",
+          title: "경고 단계 유지",
+          body: "옥상 방수구역이 높은 열부하 상태를 유지해 냉방 휴식과 교대가 권고됨",
+          time: getTimeLabel(-42)
+        },
+        {
+          id: createId(),
+          type: "complete",
+          zoneId: "loading",
+          zoneName: "자재 하역구역",
+          title: "물 섭취 안내 완료",
+          body: "자재 하역구역에서 20~30분 주기 수분 섭취 안내를 완료함",
+          time: getTimeLabel(-25)
+        },
+        {
+          id: createId(),
+          type: "alert",
+          zoneId: "basement",
+          zoneName: "지하 설비구역",
+          title: "주의 단계 진입",
+          body: "지하 설비구역 습도 상승으로 휴식 관리가 필요해짐",
+          time: getTimeLabel(-14)
+        }
+      ]
+    };
+
+    // 초기 로그 일부를 구역에 반영
+    state.zones.find(z => z.id === "loading").logs = [
+      { id: createId(), title: "물 섭취 안내 완료", body: "20~30분 주기 수분 섭취를 공지함", time: getTimeLabel(-25) }
+    ];
+    state.zones.find(z => z.id === "roof").logs = [
+      { id: createId(), title: "관리자 직접 확인", body: "옥상 작업자 상태와 휴식 이행 여부를 점검함", time: getTimeLabel(-9) }
+    ];
+
+    // 최초 계산
+    state.zones.forEach(zone => refreshZoneComputedState(zone));
+
+    // 필요한 DOM 요소
+    const dashboardView = document.getElementById("dashboardView");
+    const detailView = document.getElementById("detailView");
+    const historyView = document.getElementById("historyView");
+    const heroCard = document.getElementById("heroCard");
+    const zoneList = document.getElementById("zoneList");
+    const updatedAtText = document.getElementById("updatedAtText");
+    const topbarSubtitle = document.getElementById("topbarSubtitle");
+
+    const detailTitle = document.getElementById("detailTitle");
+    const detailSubtitle = document.getElementById("detailSubtitle");
+    const detailRiskBadge = document.getElementById("detailRiskBadge");
+    const detailWorkers = document.getElementById("detailWorkers");
+    const detailHint = document.getElementById("detailHint");
+    const environmentGrid = document.getElementById("environmentGrid");
+
+    const workplaceTypeSelect = document.getElementById("workplaceTypeSelect");
+    const intensitySelect = document.getElementById("intensitySelect");
+    const ppeSelect = document.getElementById("ppeSelect");
+    const durationSelect = document.getElementById("durationSelect");
+
+    const actionList = document.getElementById("actionList");
+    const actionStatusText = document.getElementById("actionStatusText");
+    const actionHint = document.getElementById("actionHint");
+    const zoneLogList = document.getElementById("zoneLogList");
+    const historyList = document.getElementById("historyList");
+
+    // 옵션 채우기
+    fillSelect(workplaceTypeSelect, workplaceOptions);
+    fillSelect(intensitySelect, intensityOptions);
+    fillSelect(ppeSelect, ppeOptions);
+    fillSelect(durationSelect, durationOptions);
+
+    // 하단 탭 이벤트
+    document.querySelectorAll(".nav-button").forEach(button => {
+      button.addEventListener("click", () => {
+        const view = button.dataset.view;
+        if (view === "dashboard") {
+          showView("dashboard");
+        }
+        if (view === "history") {
+          showView("history");
+        }
+      });
+    });
+
+    // 뒤로가기
+    document.getElementById("backToDashboard").addEventListener("click", () => {
+      showView("dashboard");
+    });
+
+    // 이력 필터
+    document.querySelectorAll(".filter-chip").forEach(button => {
+      button.addEventListener("click", () => {
+        state.historyFilter = button.dataset.filter;
+        document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.remove("active"));
+        button.classList.add("active");
+        renderHistory();
+      });
+    });
+
+    // 상세 화면 입력값 변경 이벤트
+    workplaceTypeSelect.addEventListener("change", updateZoneInputsFromDetail);
+    intensitySelect.addEventListener("change", updateZoneInputsFromDetail);
+    ppeSelect.addEventListener("change", updateZoneInputsFromDetail);
+    durationSelect.addEventListener("change", updateZoneInputsFromDetail);
+
+    // 환경값 갱신 버튼
+    document.getElementById("refreshEnvButton").addEventListener("click", () => {
+      const zone = getSelectedZone();
+      zone.temperature = clamp(zone.temperature + randomBetween(-0.6, 0.7), 27, 40);
+      zone.humidity = Math.round(clamp(zone.humidity + randomBetween(-4, 4), 35, 80));
+      updateZoneWithRecalculation(zone, "측정값 새로고침", "측정값을 다시 반영하여 위험도를 재계산함");
+    });
+
+    // 최초 렌더링
+    renderAll();
+
+    /* ====================================================
+       계산 / 데이터 처리 함수
+       ==================================================== */
+
+    function fillSelect(selectElement, options) {
+      selectElement.innerHTML = options
+        .map(option => `<option value="${option}">${option}</option>`)
+        .join("");
+    }
+
+    function getSelectedZone() {
+      return state.zones.find(zone => zone.id === state.selectedZoneId);
+    }
+
+    function refreshZoneComputedState(zone) {
+      zone.wbgtLike = calculateWbgtLike(zone);
+      zone.riskScore = calculateRiskScore(zone);
+      zone.riskLevel = getRiskLevel(zone.riskScore);
+      zone.recommendedActions = buildRecommendedActions(zone);
+    }
+
+    // 실제 WBGT 공식이 아니라, 프로토타입용 단순 참고값
+    function calculateWbgtLike(zone) {
+      const placeModifier = {
+        "외부 하역구역": 1.8,
+        "골조 작업구역": 1.9,
+        "옥상 작업구역": 2.4,
+        "지하 설비구역": 1.5,
+        "실내 마감구역": 0.8,
+        "자재 보관구역": 1.0
+      }[zone.workplaceType] || 0;
+
+      const value = (zone.temperature * 0.70)
+        + ((zone.humidity - 40) * 0.08)
+        + placeModifier;
+
+      return Number(value.toFixed(1));
+    }
+
+    function calculateRiskScore(zone) {
+      const intensityModifier = {
+        "경작업": 0,
+        "중작업": 1.5,
+        "중량작업": 3.0
+      }[zone.intensity] || 0;
+
+      const ppeModifier = {
+        "없음": 0,
+        "보통": 1.0,
+        "두꺼운 보호구": 2.2
+      }[zone.ppe] || 0;
+
+      const durationModifier = {
+        "1시간 이하": 0,
+        "1~2시간": 0.8,
+        "2시간 이상": 1.5
+      }[zone.duration] || 0;
+
+      const directHeatModifier = zone.temperature >= 35 ? 0.6 : 0;
+      const humidityModifier = zone.humidity >= 70 ? 0.5 : 0;
+
+      return Number((zone.wbgtLike + intensityModifier + ppeModifier + durationModifier + directHeatModifier + humidityModifier).toFixed(1));
+    }
+
+    function getRiskLevel(score) {
+      if (score < 28) return "낮음";
+      if (score < 30.5) return "주의";
+      if (score < 32.5) return "경고";
+      return "위험";
+    }
+
+    function getRiskTheme(level) {
+      const map = {
+        "낮음": { className: "status-safe", message: "기본 예방조치를 유지합니다." },
+        "주의": { className: "status-caution", message: "수분 섭취와 짧은 휴식을 강화합니다." },
+        "경고": { className: "status-warning", message: "교대와 관리자 확인을 즉시 강화합니다." },
+        "위험": { className: "status-danger", message: "작업 축소 또는 일시 중지를 우선 검토합니다." }
+      };
+      return map[level];
+    }
+
+    function buildRecommendedActions(zone) {
+      const actions = [];
+      const riskLevel = zone.riskLevel;
+
+      // 위험도별 기본 권고
+      if (riskLevel === "낮음") {
+        actions.push(
+          actionTemplate("water-keep", "정기 수분 섭취 안내", "작업자에게 물을 가까운 곳에서 바로 마실 수 있도록 안내합니다.", "권고"),
+          actionTemplate("check-base", "기본 상태 확인", "관리자가 작업 시작 전후로 어지럼, 두통, 피로를 간단히 확인합니다.", "권고")
+        );
+      }
+
+      if (riskLevel === "주의") {
+        actions.push(
+          actionTemplate("water-20", "20~30분마다 물 섭취", "한 번에 많이 마시기보다 자주 마시도록 안내합니다.", "필수"),
+          actionTemplate("rest-10", "짧은 냉방 또는 그늘 휴식", "연속 작업 중간에 10분 수준의 짧은 휴식을 넣습니다.", "권고"),
+          actionTemplate("manager-watch", "관리자 상태 확인", "작업자 얼굴 홍조, 집중 저하, 반응 지연 여부를 확인합니다.", "필수")
+        );
+      }
+
+      if (riskLevel === "경고") {
+        actions.push(
+          actionTemplate("water-20", "20~30분마다 물 섭취", "현장 방송 또는 직접 안내로 누락 없이 실행합니다.", "필수"),
+          actionTemplate("rotation", "작업 교대 실시", "동일 인원이 열원 근처나 고온 구간에 오래 머물지 않도록 교대합니다.", "필수"),
+          actionTemplate("rest-15", "냉방 휴식 15분 확보", "가능하면 냉방 공간 또는 바람이 통하는 구역으로 이동시킵니다.", "필수"),
+          actionTemplate("manager-direct", "관리자 직접 확인", "취약 작업자, 신규 작업자, 복귀 작업자를 우선 점검합니다.", "필수")
+        );
+      }
+
+      if (riskLevel === "위험") {
+        actions.push(
+          actionTemplate("pause-temp", "고온 작업 일시 중지 검토", "열원 근접 작업이나 중량 작업은 즉시 축소 또는 중지 여부를 판단합니다.", "필수"),
+          actionTemplate("move-cool", "냉방 구역 이동", "증상이 없더라도 작업자를 우선 서늘한 곳으로 이동시킵니다.", "필수"),
+          actionTemplate("manager-direct", "관리자 즉시 확인", "작업자 상태를 개별로 확인하고 이상 징후를 기록합니다.", "필수"),
+          actionTemplate("emergency-plan", "응급 대응 준비", "구토, 혼란, 비정상 반응이 있으면 즉시 응급 절차를 따릅니다.", "필수")
+        );
+      }
+
+      // 조건별 추가 권고
+      if (zone.ppe === "두꺼운 보호구") {
+        actions.push(
+          actionTemplate("ppe-review", "보호구 착용 구간 재조정", "반드시 필요한 구간만 보호구를 유지하고 교대 주기를 짧게 조정합니다.", "권고")
+        );
+      }
+
+      if (zone.duration === "2시간 이상") {
+        actions.push(
+          actionTemplate("duration-cut", "연속 작업 시간 단축", "연속 작업이 길어지지 않도록 중간 휴식 또는 인력 교대를 넣습니다.", "권고")
+        );
+      }
+
+      if (["외부 하역구역", "골조 작업구역"].includes(zone.workplaceType)) {
+        actions.push(
+          actionTemplate("sun-order", "직사광선 노출 작업 순서 조정", "가장 더운 시간대에는 햇빛 노출이 큰 작업을 줄이거나 순서를 조정합니다.", "권고")
+        );
+      }
+
+      if (zone.workplaceType === "옥상 작업구역") {
+        actions.push(
+          actionTemplate("shade-rest", "차광 쉼터 우선 확보", "옥상 작업 인원은 가까운 곳에서 바로 쉴 수 있도록 그늘 또는 차광 공간을 먼저 확보합니다.", "필수")
+        );
+      }
+
+      if (zone.workplaceType === "지하 설비구역") {
+        actions.push(
+          actionTemplate("vent-check", "송풍·환기 상태 확인", "환기 장비와 공기 흐름을 확인하고 답답한 구간 체류 시간을 줄입니다.", "필수")
+        );
+      }
+
+      // 중복 제거
+      const uniqueMap = new Map();
+      actions.forEach(item => {
+        uniqueMap.set(item.key, item);
+      });
+
+      return Array.from(uniqueMap.values());
+    }
+
+    function actionTemplate(key, title, body, priority) {
+      return { key, title, body, priority };
+    }
+
+    function updateZoneInputsFromDetail() {
+      const zone = getSelectedZone();
+
+      zone.workplaceType = workplaceTypeSelect.value;
+      zone.intensity = intensitySelect.value;
+      zone.ppe = ppeSelect.value;
+      zone.duration = durationSelect.value;
+
+      updateZoneWithRecalculation(zone, "작업 조건 변경", "관리자가 작업 조건을 변경하여 위험도를 다시 계산함");
+    }
+
+    function updateZoneWithRecalculation(zone, changeTitle, historyBody) {
+      const previousLevel = zone.riskLevel;
+      const previousScore = zone.riskScore;
+
+      refreshZoneComputedState(zone);
+
+      if (previousLevel !== zone.riskLevel) {
+        addHistory("alert", zone, `${zone.riskLevel} 단계 전환`, `${zone.name} 위험도가 ${previousLevel}에서 ${zone.riskLevel} 단계로 변경됨`);
+      } else if (Math.abs(previousScore - zone.riskScore) >= 1.2) {
+        addHistory("alert", zone, changeTitle, historyBody);
+      }
+
+      renderAll();
+      showView("detail");
+    }
+
+    function addHistory(type, zone, title, body) {
+      state.history.unshift({
+        id: createId(),
+        type,
+        zoneId: zone.id,
+        zoneName: zone.name,
+        title,
+        body,
+        time: getTimeLabel(0)
+      });
+
+      state.history = state.history.slice(0, 20);
+    }
+
+    function addZoneLog(zone, title, body) {
+      zone.logs.unshift({
+        id: createId(),
+        title,
+        body,
+        time: getTimeLabel(0)
+      });
+      zone.logs = zone.logs.slice(0, 5);
+    }
+
+    function handleActionComplete(actionKey) {
+      const zone = getSelectedZone();
+
+      if (zone.completedActionKeys.includes(actionKey)) {
+        return;
+      }
+
+      zone.completedActionKeys.push(actionKey);
+
+      const action = zone.recommendedActions.find(item => item.key === actionKey);
+      if (!action) return;
+
+      addZoneLog(zone, `${action.title} 완료`, action.body);
+      addHistory("complete", zone, `${action.title} 완료`, `${zone.name}에서 권고 조치를 완료로 기록함`);
+
+      renderDetail();
+      renderHistory();
+      renderDashboard();
+    }
+
+    function createId() {
+      return "id-" + Math.random().toString(36).slice(2, 11);
+    }
+
+    function getTimeLabel(minuteOffset) {
+      // minuteOffset가 음수면 과거 시간, 0이면 현재 시간
+      const date = new Date();
+      date.setMinutes(date.getMinutes() + minuteOffset);
+
+      const month = date.getMonth() + 1;
+      const day = date.getDate();
+      const hour = String(date.getHours()).padStart(2, "0");
+      const minute = String(date.getMinutes()).padStart(2, "0");
+
+      return `${month}/${day} ${hour}:${minute}`;
+    }
+
+    function formatOneDecimal(value) {
+      return Number(value).toFixed(1);
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function randomBetween(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function getHighestRiskZone() {
+      return [...state.zones].sort((a, b) => b.riskScore - a.riskScore)[0];
+    }
+
+    function getPendingActionCount() {
+      return state.zones.reduce((sum, zone) => {
+        const pending = zone.recommendedActions.filter(action => !zone.completedActionKeys.includes(action.key)).length;
+        return sum + pending;
+      }, 0);
+    }
+
+    /* ====================================================
+       화면 렌더링 함수
+       ==================================================== */
+
+    function renderAll() {
+      renderDashboard();
+      renderDetail();
+      renderHistory();
+      updateTopBarSubtitle();
+    }
+
+    function renderDashboard() {
+      const highestZone = getHighestRiskZone();
+      const theme = getRiskTheme(highestZone.riskLevel);
+
+      const levelCounts = {
+        danger: state.zones.filter(zone => zone.riskLevel === "위험").length,
+        warning: state.zones.filter(zone => zone.riskLevel === "경고").length,
+        caution: state.zones.filter(zone => zone.riskLevel === "주의").length
+      };
+
+      heroCard.innerHTML = `
+        <div class="hero-top">
+          <div>
+            <h2>현재 최고 위험 구역은<br>${highestZone.name}</h2>
+            <p>${highestZone.note}. ${theme.message}</p>
+          </div>
+          <div class="pill ${theme.className}">${highestZone.riskLevel}</div>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="label">위험 구역</span>
+            <div class="value">${levelCounts.danger}곳</div>
+          </div>
+          <div class="summary-card">
+            <span class="label">경고 구역</span>
+            <div class="value">${levelCounts.warning}곳</div>
+          </div>
+          <div class="summary-card">
+            <span class="label">미완료 조치</span>
+            <div class="value">${getPendingActionCount()}건</div>
+          </div>
+        </div>
+      `;
+
+      updatedAtText.textContent = `업데이트 ${getTimeLabel(0)}`;
+
+      zoneList.innerHTML = state.zones.map(zone => {
+        const zoneTheme = getRiskTheme(zone.riskLevel);
+        const completedCount = zone.recommendedActions.filter(action => zone.completedActionKeys.includes(action.key)).length;
+        const pendingCount = zone.recommendedActions.length - completedCount;
+
+        return `
+          <article class="card zone-card" data-zone-id="${zone.id}">
+            <div class="zone-head">
+              <div>
+                <h4>${zone.name}</h4>
+                <p class="zone-meta">${zone.workplaceType} · 작업자 ${zone.workers}명<br>${zone.intensity} · 보호구 ${zone.ppe} · ${zone.duration}</p>
+              </div>
+              <div class="pill ${zoneTheme.className}">${zone.riskLevel}</div>
+            </div>
+
+            <div class="zone-metrics">
+              <div class="metric-box">
+                <span class="metric-label">온도</span>
+                <span class="metric-value">${formatOneDecimal(zone.temperature)}<span class="metric-unit">℃</span></span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">습도</span>
+                <span class="metric-value">${zone.humidity}<span class="metric-unit">%</span></span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">WBGT 유사값</span>
+                <span class="metric-value">${formatOneDecimal(zone.wbgtLike)}</span>
+              </div>
+            </div>
+
+            <div class="zone-footer">
+              <div class="subtext">미완료 권고조치 ${pendingCount}건 · 마지막 반영 ${getTimeLabel(0)}</div>
+              <button class="text-button" type="button">상세 보기</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".zone-card").forEach(card => {
+        card.addEventListener("click", () => {
+          state.selectedZoneId = card.dataset.zoneId;
+          renderDetail();
+          showView("detail");
+        });
+      });
+    }
+
+    function renderDetail() {
+      const zone = getSelectedZone();
+      if (!zone) return;
+
+      const theme = getRiskTheme(zone.riskLevel);
+      const completedCount = zone.recommendedActions.filter(action => zone.completedActionKeys.includes(action.key)).length;
+
+      detailTitle.textContent = zone.name;
+      detailSubtitle.textContent = `${zone.workplaceType} · 마지막 반영 ${getTimeLabel(0)}`;
+      detailRiskBadge.className = `status-badge ${theme.className}`;
+      detailRiskBadge.textContent = zone.riskLevel;
+      detailWorkers.textContent = `${zone.workers}명`;
+      detailHint.textContent = `${zone.note}. 현재 점수는 ${zone.riskScore}이며, ${theme.message}`;
+
+      environmentGrid.innerHTML = `
+        <div class="info-item">
+          <span class="label">온도</span>
+          <div class="value">${formatOneDecimal(zone.temperature)}℃</div>
+        </div>
+        <div class="info-item">
+          <span class="label">습도</span>
+          <div class="value">${zone.humidity}%</div>
+        </div>
+        <div class="info-item">
+          <span class="label">WBGT 유사값</span>
+          <div class="value">${formatOneDecimal(zone.wbgtLike)}</div>
+        </div>
+        <div class="info-item">
+          <span class="label">열위험 점수</span>
+          <div class="value">${formatOneDecimal(zone.riskScore)}</div>
+        </div>
+      `;
+
+      workplaceTypeSelect.value = zone.workplaceType;
+      intensitySelect.value = zone.intensity;
+      ppeSelect.value = zone.ppe;
+      durationSelect.value = zone.duration;
+
+      actionStatusText.textContent = `${completedCount}/${zone.recommendedActions.length} 완료`;
+      actionHint.textContent = zone.riskLevel === "위험"
+        ? "현재 단계에서는 즉시 실행이 필요한 조치를 먼저 완료로 표시하도록 구성했습니다."
+        : "현장 관리자가 실제로 했는지 여부를 눌러 기록하는 흐름을 가정했습니다.";
+
+      actionList.innerHTML = zone.recommendedActions.map(action => {
+        const done = zone.completedActionKeys.includes(action.key);
+        const badgeClass = action.priority === "필수" ? getRiskTheme(zone.riskLevel).className : "status-safe";
+
+        return `
+          <div class="action-item">
+            <div class="action-top">
+              <div>
+                <p class="action-title">${action.title}</p>
+                <p class="action-body">${action.body}</p>
+              </div>
+              <div class="mini-badge ${badgeClass}">${action.priority}</div>
+            </div>
+            <button class="action-button ${done ? "completed" : ""}" data-action-key="${action.key}">
+              ${done ? "완료됨" : "완료"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      if (zone.recommendedActions.length === 0) {
+        actionList.innerHTML = `<div class="empty-state">현재 표시할 권고 조치가 없습니다.</div>`;
+      }
+
+      document.querySelectorAll(".action-button").forEach(button => {
+        button.addEventListener("click", () => {
+          handleActionComplete(button.dataset.actionKey);
+        });
+      });
+
+      if (!zone.logs.length) {
+        zoneLogList.innerHTML = `<div class="empty-state">아직 기록된 조치가 없습니다.<br>위 권고 조치를 완료로 표시하면 여기에 누적됩니다.</div>`;
+      } else {
+        zoneLogList.innerHTML = zone.logs.map(log => `
+          <div class="log-item">
+            <div class="log-top">
+              <div>
+                <p class="log-title">${log.title}</p>
+                <p class="log-body">${log.body}</p>
+              </div>
+              <span class="subtext">${log.time}</span>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderHistory() {
+      const filteredHistory = state.history.filter(item => {
+        if (state.historyFilter === "all") return true;
+        return item.type === state.historyFilter;
+      });
+
+      if (!filteredHistory.length) {
+        historyList.innerHTML = `<div class="empty-state">표시할 이력이 없습니다.</div>`;
+        return;
+      }
+
+      historyList.innerHTML = filteredHistory.map(item => {
+        const isAlert = item.type === "alert";
+        const badgeClass = isAlert ? "status-warning" : "status-safe";
+
+        return `
+          <div class="history-item">
+            <div class="history-top">
+              <div>
+                <div class="status-inline" style="margin-bottom: 6px;">
+                  <span class="mini-badge ${badgeClass}">${isAlert ? "경보" : "완료"}</span>
+                  <span class="subtext">${item.zoneName}</span>
+                </div>
+                <p class="history-title">${item.title}</p>
+                <p class="history-body">${item.body}</p>
+              </div>
+              <span class="subtext">${item.time}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateTopBarSubtitle() {
+      if (state.activeView === "dashboard") {
+        topbarSubtitle.textContent = "현장관리자용";
+      }
+      if (state.activeView === "detail") {
+        topbarSubtitle.textContent = "현장관리자용";
+      }
+      if (state.activeView === "history") {
+        topbarSubtitle.textContent = "최근 경보 / 조치 완료 기록";
+      }
+    }
+
+    function showView(viewName) {
+      state.activeView = viewName;
+
+      dashboardView.classList.toggle("active", viewName === "dashboard");
+      detailView.classList.toggle("active", viewName === "detail");
+      historyView.classList.toggle("active", viewName === "history");
+
+      document.querySelectorAll(".nav-button").forEach(button => {
+        const targetView = button.dataset.view;
+        button.classList.toggle("active", targetView === "dashboard" && viewName === "dashboard");
+        button.classList.toggle("active", targetView === "history" && viewName === "history");
+      });
+
+      updateTopBarSubtitle();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
